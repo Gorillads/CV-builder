@@ -18,7 +18,15 @@ import {
   resolveBgSwatch,
 } from "../data/designTokens";
 import { resizeImage } from "../utils/resizeImage";
-import { useHoverTarget, isDensityFieldHovered, isThemeFieldHovered } from "../state/hoverTarget";
+import {
+  useHoverTarget,
+  isDensityFieldHovered,
+  isThemeFieldHovered,
+  useAutoExpandForScrollRequest,
+  useScrollIntoViewOnRequest,
+  DENSITY_FIELDS,
+  THEME_FIELDS,
+} from "../state/hoverTarget";
 
 /** A plain 0-9 slider, unnamed — every size step (density, and the four
  *  individual controls it defaults to) is a position on this same range,
@@ -48,6 +56,7 @@ export function SizeSlider({
   onChange,
   followLabel,
   highlight,
+  fieldName,
 }: {
   label: string;
   value: string;
@@ -56,12 +65,20 @@ export function SizeSlider({
   /** Lit up (see .hover-exact in App.css) while the preview element this
    *  slider sizes is under the mouse — see state/hoverTarget.ts. */
   highlight?: boolean;
+  /** This slider's own design.<field> name (e.g. "chipSize") — lets it
+   *  scroll itself into view on a double-click "take me there" request
+   *  for whatever it sizes (see useScrollIntoViewOnRequest). Omit for a
+   *  slider with no matching preview-hover kind at all (textSize's own
+   *  group/section gap/logo size etc. still work fine without one). */
+  fieldName?: string;
 }) {
   const following = value === "auto";
   const step = following ? undefined : clampStep(Number(value));
+  const groupRef = useRef<HTMLDivElement>(null);
+  useScrollIntoViewOnRequest(groupRef, (t) => !!fieldName && isDensityFieldHovered(t, fieldName));
 
   return (
-    <div className={"design-group" + (highlight ? " hover-exact" : "")}>
+    <div ref={groupRef} className={"design-group" + (highlight ? " hover-exact" : "")}>
       <div className="design-group-label">{label}</div>
       <label className="in-cv">
         <input
@@ -129,6 +146,11 @@ function DensityGroup({
   const [advanced, setAdvanced] = useState(false);
   const hoverTarget = useHoverTarget();
   const lit = (field: string) => isDensityFieldHovered(hoverTarget, field);
+  // Every Density field lives in this one "Avanceret" section, so any kind
+  // that maps to *any* density field at all means "expand me" — see
+  // useAutoExpandForScrollRequest's own doc comment for why this is the
+  // only place that's allowed to flip `advanced`.
+  useAutoExpandForScrollRequest((t) => (DENSITY_FIELDS[t.kind] ?? []).length > 0, !advanced, () => setAdvanced(true));
 
   return (
     <div className="design-group">
@@ -148,6 +170,7 @@ function DensityGroup({
             onChange={(v) => setDesign("chipSize", v)}
             followLabel={T.followDensity}
             highlight={lit("chipSize")}
+            fieldName="chipSize"
           />
 
           <SizeSlider
@@ -156,6 +179,7 @@ function DensityGroup({
             onChange={(v) => setDesign("headSize", v)}
             followLabel={T.followDensity}
             highlight={lit("headSize")}
+            fieldName="headSize"
           />
 
           <SizeSlider
@@ -164,6 +188,7 @@ function DensityGroup({
             onChange={(v) => setDesign("headingSize", v)}
             followLabel={T.followDensity}
             highlight={lit("headingSize")}
+            fieldName="headingSize"
           />
 
           <SizeSlider
@@ -172,6 +197,7 @@ function DensityGroup({
             onChange={(v) => setDesign("heading3Size", v)}
             followLabel={T.followDensity}
             highlight={lit("heading3Size")}
+            fieldName="heading3Size"
           />
 
           <SizeSlider
@@ -180,6 +206,7 @@ function DensityGroup({
             onChange={(v) => setDesign("underheadingSize", v)}
             followLabel={T.followDensity}
             highlight={lit("underheadingSize")}
+            fieldName="underheadingSize"
           />
 
           <SizeSlider
@@ -188,6 +215,7 @@ function DensityGroup({
             onChange={(v) => setDesign("elementTextSize", v)}
             followLabel={T.followDensity}
             highlight={lit("elementTextSize")}
+            fieldName="elementTextSize"
           />
 
           <SizeSlider
@@ -196,6 +224,7 @@ function DensityGroup({
             onChange={(v) => setDesign("activitySize", v)}
             followLabel={T.followDensity}
             highlight={lit("activitySize")}
+            fieldName="activitySize"
           />
 
           <SizeSlider
@@ -204,6 +233,7 @@ function DensityGroup({
             onChange={(v) => setDesign("contactSize", v)}
             followLabel={T.followDensity}
             highlight={lit("contactSize")}
+            fieldName="contactSize"
           />
 
           <SizeSlider
@@ -212,6 +242,7 @@ function DensityGroup({
             onChange={(v) => setDesign("bodyTextSize", v)}
             followLabel={T.followDensity}
             highlight={lit("bodyTextSize")}
+            fieldName="bodyTextSize"
           />
 
           <SizeSlider
@@ -220,6 +251,7 @@ function DensityGroup({
             onChange={(v) => setDesign("textSize", v)}
             followLabel={T.followDensity}
             highlight={lit("textSize")}
+            fieldName="textSize"
           />
 
           <SizeSlider
@@ -228,6 +260,7 @@ function DensityGroup({
             onChange={(v) => setDesign("logoSize", v)}
             followLabel={T.followDensity}
             highlight={lit("logoSize")}
+            fieldName="logoSize"
           />
 
           <SizeSlider
@@ -273,6 +306,7 @@ function ColorControl({
   customLabel,
   swatches,
   highlight,
+  fieldName,
 }: {
   label: string;
   value: string;
@@ -283,14 +317,19 @@ function ColorControl({
   /** Lit up (see .hover-exact in App.css) while the preview element this
    *  control colors is under the mouse — see state/hoverTarget.ts. */
   highlight?: boolean;
+  /** This control's own design.<field> name (e.g. "chipColor") — see
+   *  SizeSlider's own fieldName for the matching Density-side reasoning. */
+  fieldName?: string;
 }) {
   const following = value === "auto";
   const colorInputRef = useRef<HTMLInputElement>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
   const isPreset = swatches.some((s) => s.color === value);
   const isCustomActive = !following && !isPreset;
+  useScrollIntoViewOnRequest(groupRef, (t) => !!fieldName && isThemeFieldHovered(t, fieldName));
 
   return (
-    <div className={"design-group" + (highlight ? " hover-exact" : "")}>
+    <div ref={groupRef} className={"design-group" + (highlight ? " hover-exact" : "")}>
       <div className="design-group-label">{label}</div>
       <label className="in-cv">
         <input
@@ -380,6 +419,9 @@ function ThemeGroup({
   const [advanced, setAdvanced] = useState(false);
   const hoverTarget = useHoverTarget();
   const lit = (field: string) => isThemeFieldHovered(hoverTarget, field);
+  // Same reasoning as DensityGroup's own call — every Theme color field
+  // lives in this one "Avanceret" section.
+  useAutoExpandForScrollRequest((t) => (THEME_FIELDS[t.kind] ?? []).length > 0, !advanced, () => setAdvanced(true));
   const activeScheme = SCHEMES.find((s) => s.id === design.scheme);
   const pageBg = design.bgColor === "auto" ? (activeScheme?.textOverride?.pageBg ?? DEFAULT_PAGE_BG) : design.bgColor;
 
@@ -453,6 +495,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={chipSwatches}
             highlight={lit("chipColor")}
+            fieldName="chipColor"
           />
           <ColorControl
             label={T.bgColor}
@@ -470,6 +513,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={accentSwatches}
             highlight={lit("heading1Color")}
+            fieldName="heading1Color"
           />
           <ColorControl
             label={T.heading2Color}
@@ -479,6 +523,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={accentSwatches}
             highlight={lit("heading2Color")}
+            fieldName="heading2Color"
           />
           <ColorControl
             label={T.heading3Color}
@@ -488,6 +533,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={accentSwatches}
             highlight={lit("heading3Color")}
+            fieldName="heading3Color"
           />
           <ColorControl
             label={T.underheadingColor}
@@ -497,6 +543,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={softSwatches}
             highlight={lit("underheadingColor")}
+            fieldName="underheadingColor"
           />
           <ColorControl
             label={T.elementTextColor}
@@ -506,6 +553,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={softSwatches}
             highlight={lit("elementTextColor")}
+            fieldName="elementTextColor"
           />
           <ColorControl
             label={T.activityColor}
@@ -515,6 +563,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={softSwatches}
             highlight={lit("activityColor")}
+            fieldName="activityColor"
           />
           <ColorControl
             label={T.contactColor}
@@ -524,6 +573,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={softSwatches}
             highlight={lit("contactColor")}
+            fieldName="contactColor"
           />
           <ColorControl
             label={T.bodyTextColor}
@@ -533,6 +583,7 @@ function ThemeGroup({
             customLabel={T.customColor}
             swatches={softSwatches}
             highlight={lit("bodyTextColor")}
+            fieldName="bodyTextColor"
           />
         </div>
       )}

@@ -5,7 +5,14 @@ import type { Category, Lang, LibraryItem } from "../model/types";
 import { t } from "../i18n";
 import { activityMatchesQuery, itemMatchesQuery } from "../search/contentSearch";
 import { resizeImage } from "../utils/resizeImage";
-import { useHoverTarget, isExactHover, isCategoryAncestorHover, isItemAncestorHover } from "../state/hoverTarget";
+import {
+  useHoverTarget,
+  isExactHover,
+  isCategoryAncestorHover,
+  isItemAncestorHover,
+  useAutoExpandForScrollRequest,
+  useScrollIntoViewOnRequest,
+} from "../state/hoverTarget";
 
 /** Category-level drag handling is owned by ContentTab (it sees every
  *  card, not just one), so CategoryCard only renders the handle and
@@ -56,7 +63,17 @@ function ActivityEditor({
   const setActivity = useActiveStore((s) => s.setActivity);
   const toggleActivityCollapsed = useActiveStore((s) => s.toggleActivityCollapsed);
   const hoverTarget = useHoverTarget();
+  const rowRef = useRef<HTMLDivElement>(null);
   const T = t(lang);
+
+  const isThisActivity = (target: Parameters<typeof isExactHover>[0]) =>
+    isExactHover(target, "activity", { itemId, activityIndex: index });
+  useAutoExpandForScrollRequest(
+    (target) => isThisActivity(target),
+    !!activity?.isCollapsed,
+    () => toggleActivityCollapsed(itemId, index),
+  );
+  useScrollIntoViewOnRequest(rowRef, (target) => isThisActivity(target));
 
   if (!activity) return null;
 
@@ -77,6 +94,7 @@ function ActivityEditor({
   if (showCollapsed) {
     return (
       <div
+        ref={rowRef}
         className={rowClass}
         onDragOver={(e) => {
           e.preventDefault();
@@ -108,6 +126,7 @@ function ActivityEditor({
 
   return (
     <div
+      ref={rowRef}
       className={rowClass}
       onDragOver={(e) => {
         e.preventDefault();
@@ -171,7 +190,21 @@ function ItemEditor({
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const logoFileInput = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLInputElement>(null);
+  const metaRef = useRef<HTMLInputElement>(null);
+  const logoRowRef = useRef<HTMLDivElement>(null);
+  const commentRef = useRef<HTMLInputElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
   const hoverTarget = useHoverTarget();
+  useAutoExpandForScrollRequest((target) => isItemAncestorHover(target, itemId), !!item?.isCollapsed, () =>
+    toggleItemCollapsed(itemId),
+  );
+  useScrollIntoViewOnRequest(headRef, (target) => isExactHover(target, ["entryHeading", "chip"], { itemId }));
+  useScrollIntoViewOnRequest(metaRef, (target) => isExactHover(target, "entryMeta", { itemId }));
+  useScrollIntoViewOnRequest(logoRowRef, (target) => isExactHover(target, "logo", { itemId }));
+  useScrollIntoViewOnRequest(commentRef, (target) => isExactHover(target, "entryComment", { itemId }));
+  useScrollIntoViewOnRequest(descRef, (target) => isExactHover(target, "entryDesc", { itemId }));
   const T = t(lang);
 
   if (!item) return null;
@@ -205,6 +238,7 @@ function ItemEditor({
   if (showCollapsed) {
     return (
       <div
+        ref={cardRef}
         className={cardClass}
         onDragOver={(e) => {
           e.preventDefault();
@@ -234,6 +268,7 @@ function ItemEditor({
 
   return (
     <div
+      ref={cardRef}
       className={cardClass}
       onDragOver={(e) => {
         e.preventDefault();
@@ -266,19 +301,24 @@ function ItemEditor({
 
       <div className="item-card-grid">
         <input
+          ref={headRef}
           className={"field" + (isExactHover(hoverTarget, ["entryHeading", "chip"], { itemId }) ? " hover-exact" : "")}
           placeholder={T.heading}
           value={text.head}
           onChange={(e) => setItemField(itemId, lang, "head", e.target.value)}
         />
         <input
+          ref={metaRef}
           className={"field" + (isExactHover(hoverTarget, "entryMeta", { itemId }) ? " hover-exact" : "")}
           placeholder={T.yearSource}
           value={text.meta}
           onChange={(e) => setItemField(itemId, lang, "meta", e.target.value)}
         />
       </div>
-      <div className={"photo-upload-row" + (isExactHover(hoverTarget, "logo", { itemId }) ? " hover-exact" : "")}>
+      <div
+        ref={logoRowRef}
+        className={"photo-upload-row" + (isExactHover(hoverTarget, "logo", { itemId }) ? " hover-exact" : "")}
+      >
         {item.logo && <img src={item.logo} alt="" className="logo-thumb" />}
         <button type="button" className="btn" onClick={() => logoFileInput.current?.click()}>
           {item.logo ? T.changeLogo : T.chooseLogo}
@@ -291,6 +331,7 @@ function ItemEditor({
       </div>
       <input ref={logoFileInput} type="file" accept="image/*" hidden onChange={handleLogoFile} />
       <input
+        ref={commentRef}
         className={"field item-comment" + (isExactHover(hoverTarget, "entryComment", { itemId }) ? " hover-exact" : "")}
         placeholder={T.commentPlaceholder}
         title={T.comment}
@@ -298,6 +339,7 @@ function ItemEditor({
         onChange={(e) => setItemField(itemId, lang, "comment", e.target.value)}
       />
       <textarea
+        ref={descRef}
         className={"field" + (isExactHover(hoverTarget, "entryDesc", { itemId }) ? " hover-exact" : "")}
         placeholder={T.description}
         rows={2}
@@ -368,6 +410,16 @@ export function CategoryCard({
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
   const hoverTarget = useHoverTarget();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const blurbRef = useRef<HTMLTextAreaElement>(null);
+  useAutoExpandForScrollRequest(
+    (target) => isCategoryAncestorHover(target, category.id),
+    !!category.isCollapsed,
+    () => toggleCategoryCollapsed(category.id),
+  );
+  useScrollIntoViewOnRequest(titleRef, (target) => isExactHover(target, "sectionHeading", { categoryId: category.id }));
+  useScrollIntoViewOnRequest(blurbRef, (target) => isExactHover(target, "blurb", { categoryId: category.id }));
 
   const handleDelete = () => {
     if (window.confirm(T.confirmDeleteCategory(category.title[lang]))) deleteCategory(category.id);
@@ -395,6 +447,7 @@ export function CategoryCard({
   if (showCollapsed) {
     return (
       <div
+        ref={cardRef}
         className={cardClass}
         onDragOver={(e) => {
           if (!dragProps) return;
@@ -428,6 +481,7 @@ export function CategoryCard({
 
   return (
     <div
+      ref={cardRef}
       className={cardClass}
       onDragOver={(e) => {
         if (!dragProps) return;
@@ -456,6 +510,7 @@ export function CategoryCard({
           ▾
         </button>
         <input
+          ref={titleRef}
           className={
             "field category-title" +
             (isExactHover(hoverTarget, "sectionHeading", { categoryId: category.id }) ? " hover-exact" : "")
@@ -472,6 +527,7 @@ export function CategoryCard({
         </button>
       </div>
       <textarea
+        ref={blurbRef}
         className={"field" + (isExactHover(hoverTarget, "blurb", { categoryId: category.id }) ? " hover-exact" : "")}
         placeholder={T.blurb}
         rows={2}
