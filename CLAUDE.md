@@ -41,3 +41,16 @@ Then follow this loop:
   sections, bad visual balance — and adjust before calling it done.
 - Tell the user it's ready for them to review themselves in the app; never
   claim to have submitted or sent anything on their behalf.
+
+## Tailoring from a plain chat with no tool access
+
+If this conversation has no way to run the MCP tools or a browser at all
+(a normal claude.ai chat, not a project-connected session) but has been
+given the user's CV JSON and a job posting, use
+[`CV_LAYOUT_SIZING.md`](CV_LAYOUT_SIZING.md) to estimate layout by
+arithmetic instead — it gives measured font-size tables, line-height/
+character-width constants, and a worked formula for whether a selection
+of content fits one page. It's an approximation (see its own Limitations
+section), not a substitute for actually looking at the render — say so
+to the user, and hand back the tailored JSON for them to paste into the
+app's "Importér JSON" button themselves.
