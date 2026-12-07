@@ -1,0 +1,17 @@
+{
+  "name": "cv-builder-mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server that drives a running CV-builder instance (Playwright) so an agent can tailor a CV to a job posting and see the real rendered result.",
+  "bin": {
+    "cv-builder-mcp-server": "./src/server.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "playwright": "^1.63.0"
+  }
+}
