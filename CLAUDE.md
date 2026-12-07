@@ -1,0 +1,43 @@
+# CV-builder project notes for Claude
+
+## Tailoring a CV to a job posting
+
+When the user asks to tailor their CV to a job posting ("adapt my CV for
+this job", "help me apply to this", etc.), use the tools in `mcp-server/`
+to drive a real running copy of the app, rather than editing JSON by hand
+yourself — they give you an actual screenshot of the rendered result, not
+a guess. See `mcp-server/README.md` for the full tool reference.
+
+This project runs in fresh, ephemeral containers (a new cloud session has
+none of this installed yet), so before using the tools, make the session
+itself ready:
+
+1. Check whether `mcp-server/node_modules` exists. If not: `cd mcp-server
+   && npm install && npx playwright install chromium` (one-time per fresh
+   container).
+2. Check whether the app's dev server is already running (e.g. `curl -s
+   localhost:5188/CV-builder/`). If not, start it in the background from
+   the repo root: `npm run dev -- --port 5188`.
+3. If the `cv-builder` MCP tools (`load_preset`, `get_cv_json`,
+   `set_cv_json`, `screenshot_preview`, `close_session`) still aren't
+   showing up as available tools after the above — e.g. because they were
+   installed too late for this session's MCP connections to pick up —
+   don't block on it. Drive the same flow directly with a short Playwright
+   script instead: `window.__cvBuilderAutomation.getState()` /
+   `.setState(data)` for reading/writing the document's content (see
+   `src/devAutomation.ts`), and a screenshot of `.cv-page` filtered to
+   exclude `.cv-measure-hidden`/`.cv-appendix` for the visual check (see
+   `mcp-server/src/server.mjs` for the exact selectors and logic to copy).
+
+Then follow this loop:
+
+- Read the user's existing content first (never invent experience — only
+  select, reorder, and reword what's already in their library).
+- Select/reorder categories and items relevant to the posting, and rewrite
+  the profile blurb and bullet text to echo the posting's language,
+  truthfully.
+- Write the change back.
+- Take a screenshot and actually look at it — check for overflow, empty
+  sections, bad visual balance — and adjust before calling it done.
+- Tell the user it's ready for them to review themselves in the app; never
+  claim to have submitted or sent anything on their behalf.

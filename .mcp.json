@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cv-builder": {
+      "command": "node",
+      "args": ["mcp-server/src/server.mjs"],
+      "env": {
+        "CV_BUILDER_URL": "http://localhost:5188/CV-builder/"
+      }
+    }
+  }
+}
