@@ -60,12 +60,17 @@ config.
 - **`screenshot_preview`** — a PNG of the actual rendered CV right now, so
   the agent can check real layout (overflow, empty sections, balance)
   instead of assuming the JSON edit looked the way it intended.
+- **`export_pdf`** — generates a real PDF (same as the app's own "Print /
+  Save as PDF" button, including its pagination-settle wait) and writes
+  it to a path you give. Use this once you're happy with the result, to
+  get the final file alongside the tailored JSON rather than just a
+  preview.
 - **`close_session`** — closes the browser when done.
 
 A typical agent loop: `load_preset` → `get_cv_json` (read your real
 content) → tailor the selection/wording against the job posting →
 `set_cv_json` → `screenshot_preview` → look at it, adjust, repeat →
-`close_session`.
+`export_pdf` once it's right → `close_session`.
 
 ## How it talks to the app
 
