@@ -115,6 +115,51 @@ Header block height (name + applied title + contact), separately:
 headerHeight = nameLine + appliedTitleLine + contactLine + 24px   # HEADER_GAP
 ```
 
+## Display variants — the real lever for making a category smaller
+
+Every category has its own `design.variant[categoryId]` (or the default,
+`"standard"`, if unset) independent of the page's own structure. When a
+selection doesn't fit, **changing a category's variant usually buys back
+more space than trimming its items does** — but the variants differ a lot
+in how much they actually save, and it's not always the ~50% a "two
+columns" option sounds like it should give. Measured against the same
+real content (4 entries, each with a title, a short tag, a 1–2 line
+description, and 4 short inline keywords — a typical "subjects/courses"
+category):
+
+| Variant | Measured height (4 entries) | What it keeps |
+|---|---|---|
+| `standard` / `rows` | 297px | Everything: title, tag, full description, activities |
+| `two-col` | 258px (full content) / 98px (title+tag only, no description) | Same content as standard, laid out 2 entries per row |
+| `line` | 120px | Title + year/tag only — no description, no activities |
+| `chips` | 84px | Title only, as a pill |
+| `inline` | 71px | Title only, comma-separated on one line |
+
+Takeaways:
+
+- **`two-col` is not a flat 50% saving.** It lays out entries two per row
+  (grid columns ≈ 342px wide each, with a 20px gutter — so a 706px-wide
+  category becomes two ~342px columns), and a row's height is set by its
+  *taller* entry. Measured on the same 4 entries: with descriptions, it
+  only went from 297px to 258px (13%); with the descriptions/activities
+  stripped out (title+tag only), it went from 127px to 98px (23%) — the
+  **narrower column makes text wrap onto more lines**, which eats most of
+  the row-halving savings whenever entries carry real body text. It's
+  worth using when entries are short; it's not a rescue for entries with
+  real descriptions.
+- **`line`/`chips`/`inline` save far more** (60-75% here), because they
+  drop the description and activities entirely, not just the layout. For
+  an appendix ("Bilag") category specifically — where the point is just
+  "I also have this, in case it's relevant" rather than full detail —
+  switching a dense, description-heavy category to `line` or `chips`
+  is usually the single most effective way to make an over-budget
+  selection fit, well before cutting content.
+- Re-estimate `itemHeight` for the variant actually in use: `line` is
+  roughly one `entryHeadingLine` per entry with no description/activity
+  terms at all; `chips`/`inline` have no per-entry line-height math at
+  all — budget them from the measured per-entry figures above, scaled by
+  your actual title lengths, rather than the standard-variant formula.
+
 ## Pagination (how the app actually fills pages — model this, don't just sum)
 
 **Page 1 budget:**
@@ -181,15 +226,23 @@ new page.
   per-category atomicity were accounted for. Summing all overflow content
   as one undifferentiated blob (the old approach) would have predicted it
   fit on a single appendix page.
+- **Variant choice:** a 4-entry "subjects" category (title+tag+description
+  +4 inline keywords each) measured at 297px as `standard`, 258px as
+  `two-col`, and 120px as `line` — confirming that for an appendix
+  category where full descriptions aren't essential, switching variant
+  is a far bigger lever than `two-col` alone, and can be the difference
+  between needing a second appendix page and not.
 
 ## Limitations
 
 - Word-wrapping is estimated from average character width, not simulated
   letter-by-letter — unusually long individual words (URLs, long compound
   terms) can wrap a line earlier than the average predicts.
-- Condensed display variants (chips/line/inline) aren't modeled in the
-  per-category formula above; they're visually denser than it assumes —
-  estimate those categories as somewhat shorter than the formula gives.
+- The per-category formula above models the `standard`/`rows` variant;
+  for `two-col`/`line`/`chips`/`inline` use the measured figures in
+  "Display variants" instead, scaled by your actual entry count and
+  title/description lengths rather than assumed as a flat fraction of
+  the standard-variant estimate.
 - The pagination model above is the app's real algorithm, not an
   approximation of it — but it still depends on your own height estimates
   per category being accurate, so its errors compound with the per-
