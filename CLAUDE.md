@@ -19,7 +19,7 @@ itself ready:
    localhost:5188/CV-builder/`). If not, start it in the background from
    the repo root: `npm run dev -- --port 5188`.
 3. If the `cv-builder` MCP tools (`load_preset`, `get_cv_json`,
-   `set_cv_json`, `screenshot_preview`, `close_session`) still aren't
+   `set_cv_json`, `screenshot_preview`, `export_pdf`, `close_session`) still aren't
    showing up as available tools after the above — e.g. because they were
    installed too late for this session's MCP connections to pick up —
    don't block on it. Drive the same flow directly with a short Playwright
@@ -39,6 +39,8 @@ Then follow this loop:
 - Write the change back.
 - Take a screenshot and actually look at it — check for overflow, empty
   sections, bad visual balance — and adjust before calling it done.
+- Once it looks right, use `export_pdf` to hand back a real PDF alongside
+  the tailored JSON, rather than leaving the user to print it themselves.
 - Tell the user it's ready for them to review themselves in the app; never
   claim to have submitted or sent anything on their behalf.
 

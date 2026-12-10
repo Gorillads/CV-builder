@@ -23,6 +23,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { chromium } from "playwright";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 
 const BASE_URL = process.env.CV_BUILDER_URL || "http://localhost:5188/CV-builder/";
 const PRESETS = ["Klassisk", "Moderne", "Kunstnerisk"];
@@ -158,6 +160,61 @@ server.registerTool(
     const png = await target.first().screenshot();
     return {
       content: [{ type: "image", data: png.toString("base64"), mimeType: "image/png" }],
+    };
+  },
+);
+
+server.registerTool(
+  "export_pdf",
+  {
+    title: "Export the CV as a real PDF",
+    description:
+      "Generates a real PDF of the CV exactly as the app's own 'Print / Save as PDF' button " +
+      "would, and writes it to the given path. Triggers the actual print button rather than " +
+      "rendering a PDF independently, so it waits the same way the app itself does for " +
+      "pagination to settle (fonts swapping in, category heights re-measuring) before " +
+      "capturing the page — see the app's handlePrint for why that matters: capturing too " +
+      "early can bake in an extra, unnecessary appendix page. Call get_cv_json first if you " +
+      "want to hand back the JSON alongside the PDF.",
+    inputSchema: {
+      output_path: z.string().describe("Absolute filesystem path to write the PDF to"),
+    },
+  },
+  async ({ output_path }) => {
+    const p = await getPage();
+    await requireAutomationHook(p);
+
+    // Stand in for the browser's native print dialog, which Playwright
+    // can't drive headlessly — the real handlePrint still runs in full
+    // (fonts.ready, then its pagination-quiet poll) and calls this the
+    // moment it would otherwise have opened that dialog, so page.pdf()
+    // below captures the exact same settled DOM a real print would.
+    const printReadyPromise = p.evaluate(
+      () =>
+        new Promise((resolve) => {
+          window.print = () => resolve(true);
+        }),
+    );
+    await p.getByRole("button", { name: /Print|Udskriv/i }).click();
+    await printReadyPromise;
+
+    const pdfBuffer = await p.pdf({ printBackground: true, preferCSSPageSize: true });
+    await mkdir(path.dirname(output_path), { recursive: true });
+    await writeFile(output_path, pdfBuffer);
+
+    const pageCount = await p.evaluate(() => {
+      return Array.from(document.querySelectorAll(".cv-page")).filter(
+        (el) => !el.classList.contains("cv-measure-hidden"),
+      ).length;
+    });
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `PDF written to ${output_path} (${pageCount} page${pageCount === 1 ? "" : "s"}).`,
+        },
+      ],
     };
   },
 );
