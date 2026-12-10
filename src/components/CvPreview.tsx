@@ -888,6 +888,7 @@ function ZoomViewport({ zoom, children }: { zoom: number; children: ReactNode })
 export function CvPreview({
   lang,
   onMainPageStatus,
+  onPaginationChange,
   zoom = 1,
 }: {
   lang: Lang;
@@ -895,6 +896,15 @@ export function CvPreview({
    *  every measurement, so a caller can show it somewhere always-visible
    *  (e.g. pinned in the toolbar) instead of only below the page itself. */
   onMainPageStatus?: (overflow: PageOverflow) => void;
+  /** Fires every time usePagination actually settles on a *different*
+   *  page split than before (never on a no-op remeasure — see
+   *  samePagination) — e.g. after a font finishes loading and a category
+   *  that measured too tall with the fallback font shrinks back onto page
+   *  1. A caller that needs the final, settled split (printing to PDF,
+   *  which bakes in whatever's on screen at that instant) should watch
+   *  this rather than assume pagination is done once content is rendered
+   *  at all. */
+  onPaginationChange?: () => void;
   /** On-screen display scale, purely visual — pagination and overflow
    *  measurement always happen against the real (unscaled) page size. */
   zoom?: number;
@@ -1045,6 +1055,15 @@ export function CvPreview({
     design.footer.enabled,
     sectionGap,
   );
+
+  // Only fires on an actual split change (see samePagination inside
+  // usePagination) — a dependency-array effect, not something wired into
+  // the hook's own setResult, so it still fires on the very first settled
+  // result too (mount is itself "a change" from no result at all).
+  useEffect(() => {
+    onPaginationChange?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   // Wraps each id's SectionBlock with the data-measure-id the pagination
   // hook reads offsetHeight from. Pulled out so the hidden measurement
