@@ -71,6 +71,10 @@ function App() {
   const [editorWidth, setEditorWidth] = useState(loadEditorWidth);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const editorWidthRef = useRef(editorWidth);
+  // Set for real by CvPreview's onPaginationChange on its first settled
+  // result (which always fires at least once, on mount) — 0 is never read
+  // as a meaningful timestamp since handlePrint can't run before then.
+  const lastPaginationChangeRef = useRef(0);
   const hoverTarget = useHoverTarget();
   const T = t(lang);
   useLocalFonts();
@@ -109,16 +113,46 @@ function App() {
     saveEditorWidth(EDITOR_WIDTH_DEFAULT);
   };
 
+  /** How long pagination must go without changing before print is safe to
+   *  fire — see PAGINATION_SETTLE_TIMEOUT_MS below for why this can't just
+   *  be "wait once and go." */
+  const PAGINATION_QUIET_MS = 300;
+  /** A hard ceiling on how long handlePrint will wait for pagination to
+   *  settle, in case onPaginationChange never actually stops firing (a
+   *  bug elsewhere, or content that's still loading some other way) — the
+   *  user gets a page that might still be one beat stale rather than a
+   *  print button that never responds at all. */
+  const PAGINATION_SETTLE_TIMEOUT_MS = 3000;
+
   /** Waits for every @font-face requested so far (the CV's own, injected
-   *  by useLocalFonts as soon as the app mounts) to actually finish loading
-   *  before opening the print dialog — printing mid-load risks the print
-   *  engine snapshotting the page before its real font has swapped in. The
-   *  bigger fix for print output embedding fonts as real, selectable text
-   *  rather than outlined vector shapes is self-hosting them as WOFF (see
-   *  src/data/localFonts.ts); this is a smaller, complementary guard against
-   *  a timing race on top of that. */
+   *  by useLocalFonts as soon as the app mounts) to actually finish loading,
+   *  *and* for pagination to stop changing for a short quiet period,  before
+   *  opening the print dialog. Printing mid-load risks the print engine
+   *  snapshotting the page before its real font has swapped in — fonts.ready
+   *  resolving doesn't by itself mean usePagination's ResizeObserver-driven
+   *  remeasurement (triggered by that same font swap changing text metrics
+   *  and category heights) has already re-run and committed its result;
+   *  without this, a category that only overflows under the *fallback*
+   *  font's metrics can get baked into the printed PDF as its own appendix
+   *  page, even though the page settles back to fitting once the real font
+   *  finishes loading a moment later. See onPaginationChange on CvPreview.
+   *  The bigger fix for print output embedding fonts as real, selectable
+   *  text rather than outlined vector shapes is self-hosting them as WOFF
+   *  (see src/data/localFonts.ts); this is a complementary guard against a
+   *  timing race on top of that. */
   const handlePrint = () => {
-    document.fonts.ready.then(() => window.print());
+    document.fonts.ready.then(() => {
+      const deadline = performance.now() + PAGINATION_SETTLE_TIMEOUT_MS;
+      const waitForQuiet = () => {
+        const quietFor = performance.now() - lastPaginationChangeRef.current;
+        if (quietFor >= PAGINATION_QUIET_MS || performance.now() >= deadline) {
+          window.print();
+          return;
+        }
+        setTimeout(waitForQuiet, PAGINATION_QUIET_MS - quietFor);
+      };
+      waitForQuiet();
+    });
   };
 
   const handleResetAll = () => {
@@ -243,7 +277,14 @@ function App() {
               {T.print}
             </button>
           </div>
-          <CvPreview lang={lang} onMainPageStatus={setMainPageStatus} zoom={zoomPct / 100} />
+          <CvPreview
+            lang={lang}
+            onMainPageStatus={setMainPageStatus}
+            onPaginationChange={() => {
+              lastPaginationChangeRef.current = performance.now();
+            }}
+            zoom={zoomPct / 100}
+          />
         </div>
       </div>
       {tutorialOpen && <TutorialOverlay lang={lang} onClose={() => setTutorialOpen(false)} />}
