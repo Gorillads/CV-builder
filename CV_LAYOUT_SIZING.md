@@ -4,30 +4,38 @@ A way to estimate, by arithmetic alone (no browser, no screenshot), whether
 a CV's content will fit the page — for use in a plain chat that has the
 CV's JSON (same shape as `get_cv_json`/"Export JSON") but no tool access.
 
-Every number below was measured directly against the running app (not
-guessed from the CSS), using Playwright to read real computed styles and
-canvas text metrics, and cross-checked against the app's own rendered
-output: a worked estimate for a real one-page CV came out within ~2% of
-the actual measured content height. Treat this as a solid approximation
-for "does this comfortably fit," not a pixel-exact simulation — see
-Limitations at the end.
+Every number below comes from one of two sources: constants read directly
+out of the app's own source (`src/components/CvPreview.tsx`'s pagination
+logic — `PAGE_HEIGHT`, `PAGE_VERTICAL_PADDING`, `FOOTER_HEIGHT`,
+`APPENDIX_TITLE_HEIGHT`, `HEADER_GAP`), or measurements taken directly
+against the running app with Playwright (computed styles, canvas text
+metrics) where no source constant exists (typography). **An earlier
+version of this doc estimated total content height but didn't model how
+the app actually paginates — whole categories tipping onto an appendix
+page as atomic units, and each appendix page losing extra space to its
+own heading — which under-predicted how many appendix pages a real
+over-budget selection needed. See "Pagination" below for the corrected
+model.**
 
 ## Page geometry
 
-- Page box: **794 × 1123 px** (A4 at 96dpi).
-- Padding: **40px top/bottom, 44px left/right.**
-- Usable content box: **706px wide × 1043px tall.**
+- Page box: **794 × 1123 px** (A4 at 96dpi). `PAGE_WIDTH` / `PAGE_HEIGHT`.
+- Padding: **40px top/bottom, 44px left/right** (`PAGE_VERTICAL_PADDING`
+  = 80, the top+bottom total).
+- Usable content box: **706px wide × 1043px tall** (1123 − 80).
 - If the footer is enabled (`design.footer` truthy), it's absolutely
-  positioned near the bottom (not part of normal flow) — reserve an extra
-  **~50px** off the bottom of the usable height for it, i.e. budget
-  **993px** instead of 1043px when estimating fit.
+  positioned near the bottom (not part of normal flow), so it only costs
+  the small gap between its own top edge and where content would
+  naturally end — **16px** (`FOOTER_HEIGHT`), not the more intuitive
+  "reserve its full visual height" guess. Budget **1027px** instead of
+  1043px when a footer is on.
 - **Sidebar/two-column layouts** (`design.struct` = `sidebar` or `two`)
   split the 706px content width between columns according to
   `design.sidebarWidth`'s percentage (e.g. the default ~33% sidebar
   measured as 255px sidebar / 493px main, with a small gutter between).
-  Estimate each column's content independently against the same 1043px
-  (or 993px with footer) height budget — whichever column is taller
-  determines whether the page overflows.
+  Both columns compete for the *same* page-1 height budget in parallel
+  (see Pagination) — whichever column runs out of room first is what
+  determines page-1 overflow, not a shared pool split between them.
 
 ## Universal constants
 
@@ -79,50 +87,115 @@ The applied-title line renders about 1.12× the resolved `contactSize`
 | `sectionGap` (margin after each category section) | 8.4, 10.8, 13.2, 15.6, 18, 20.4, 22.8, 25.2, 27.6, 30 |
 | `entryGap` (margin after each item/entry) | 4.2, 5.4, 6.6, 7.8, 9, 10.2, 11.4, 12.6, 13.8, 15 |
 
-## Estimating one document's total height
+## Estimating one category's height
 
 For the "standard" entry variant (the common case — condensed variants
-like `chips`/`line`/`inline` pack tighter, skip the stacked blocks below):
+like `chips`/`line`/`inline` pack tighter, skip the stacked blocks below).
+The app always measures and budgets in whole **categories** — an entire
+category either fits or it doesn't; it's never split mid-category onto a
+different page. So estimate each category as one block first:
 
 ```
-total = nameLine + appliedTitleLine + contactLine
-for each "on" category, in order:
-  total += sectionHeadingLine + 8px margin
-  if category has a blurb: total += wrapped lines × bodyTextSize line height + ~4px
-  for each selected item in the category:
-    itemHeight = max(entryHeadingLine, entryMetaLine)   # same row
-    if item has a comment: itemHeight += wrapped lines × (bodyTextSize×0.92) line height + ~1px
-    if item has a description: itemHeight += wrapped lines × bodyTextSize line height + ~4px
-    for each selected activity: itemHeight += wrapped lines × activitySize line height + ~1px
-    itemHeight += entryGap
-    total += itemHeight
-  total += sectionGap
+categoryHeight = sectionHeadingLine + 8px margin
+if category has a blurb: categoryHeight += wrapped lines × bodyTextSize line height + ~4px
+for each selected item in the category:
+  itemHeight = max(entryHeadingLine, entryMetaLine)   # same row
+  if item has a comment: itemHeight += wrapped lines × (bodyTextSize×0.92) line height + ~1px
+  if item has a description: itemHeight += wrapped lines × bodyTextSize line height + ~4px
+  for each selected activity: itemHeight += wrapped lines × activitySize line height + ~1px
+  itemHeight += entryGap
+  categoryHeight += itemHeight
+
+categoryCost = categoryHeight + sectionGap   # 0 for an empty category
 ```
 
-Compare `total` against the usable content height (1043px, or 993px with
-a footer). Comfortably under → fits on one page. Close to or over the
-limit → trim content or lower a density/size step before assuming it's
-fine.
+Header block height (name + applied title + contact), separately:
 
-## Worked example (validated against the real app)
+```
+headerHeight = nameLine + appliedTitleLine + contactLine + 24px   # HEADER_GAP
+```
 
-A one-page selection (name/title/contact + Profile + Education +
-Experience, Roboto, default density) estimated at **741px** against an
-actual measured content height of **725px** — a 2.2% overestimate, safely
-inside the 1043px budget either way.
+## Pagination (how the app actually fills pages — model this, don't just sum)
+
+**Page 1 budget:**
+
+```
+page1Budget = 1123 - 80 - (footerEnabled ? 16 : 0) - headerHeight
+```
+
+**Single-column structs** (`single`/`marked`/`banded`): walk the "on"
+categories in order, adding each one's `categoryCost` to a running total.
+The **first** category always goes on page 1 regardless of its own size
+(even if it alone exceeds the budget). Keep adding categories while the
+running total stays ≤ `page1Budget`. The moment one doesn't fit, it *and
+every category after it* overflow to the appendix — this is a prefix
+cutoff, not a search for the best-fitting remainder.
+
+**Sidebar/two-column structs** (`sidebar`/`two`): run the exact same
+prefix-fit independently for the main column's categories and the
+sidebar/second column's categories, each against its own full
+`page1Budget` (not a split budget — they're parallel columns, each with
+the whole page's height available). Combine whatever overflowed from
+either column, back in original document order, for the next step.
+
+**Appendix ("Bilag") pages:** every category that overflowed page 1 goes
+through the same prefix-fit logic, but against a *smaller*, appendix-only
+budget — and starts a new appendix page, rather than stopping, whenever
+the current one is full:
+
+```
+appendixBudget = 1123 - 80 - 46 - (footerEnabled ? 16 : 0)   # APPENDIX_TITLE_HEIGHT = 46
+```
+
+Walk the overflowed categories in order: keep adding each one's
+`categoryCost` to the current appendix page while the running total stays
+≤ `appendixBudget`. The moment one doesn't fit, **start a new appendix
+page** with that category (it still always gets placed, even if it alone
+exceeds the budget) and keep going. Repeat until every overflowed category
+has a page. One important detail: a category that overflowed from a
+*narrow* sidebar/second column renders at the **full 706px width** once
+it's on an appendix page (appendix is always one single flowing column) —
+re-estimate its height at that wider width for this step, since it will
+wrap to fewer lines there than it did in the narrow column.
+
+**Total page count = 1 + however many appendix pages that packing
+produces.** If you want everything on one page, every category must fit
+within `page1Budget` alone — there is no partial credit for "almost
+fits," and don't assume a modest overage only costs a few extra lines on
+an existing page: whole categories move, so being even slightly over
+budget can push a whole next category (and everything after it) onto a
+new page.
+
+## Worked examples (validated against the real app)
+
+- **Content height formula:** a one-page selection (name/title/contact +
+  Profile + Education + Experience, Roboto, default density) estimated
+  at **741px** against an actual measured content height of **725px** —
+  a 2.2% overestimate, safely inside the 1043px budget either way.
+- **Pagination:** a sidebar-struct CV with Profile/Experience/Education in
+  the main column and five sidebar categories, plus roughly a dozen
+  overflow categories (further projects, studies, volunteer work, and two
+  "subjects" groupings) real-world came out as 1 main page + **2**
+  appendix pages — not 1, because the overflow content alone exceeded one
+  appendix page's 981–997px budget (with/without a footer) once `APPENDIX_TITLE_HEIGHT` and
+  per-category atomicity were accounted for. Summing all overflow content
+  as one undifferentiated blob (the old approach) would have predicted it
+  fit on a single appendix page.
 
 ## Limitations
 
-- This estimates **total content height**, not the app's exact pagination
-  algorithm — it doesn't simulate which items the app would push onto a
-  second page or an appendix ("Bilag") page if the total is over budget.
-  If your estimate is close to the limit, treat it as "trim a bit more,"
-  not as a guarantee of exactly where it would break.
 - Word-wrapping is estimated from average character width, not simulated
   letter-by-letter — unusually long individual words (URLs, long compound
   terms) can wrap a line earlier than the average predicts.
-- Condensed display variants (chips/line/inline) aren't modeled here;
-  they're visually denser than this formula assumes.
+- Condensed display variants (chips/line/inline) aren't modeled in the
+  per-category formula above; they're visually denser than it assumes —
+  estimate those categories as somewhat shorter than the formula gives.
+- The pagination model above is the app's real algorithm, not an
+  approximation of it — but it still depends on your own height estimates
+  per category being accurate, so its errors compound with the per-
+  category formula's own ~2–5% margin. Near a page boundary, prefer
+  trimming a category (or dropping it to a later appendix page on
+  purpose) over assuming it'll just barely make it.
 - For anything beyond "will this roughly fit," a project-connected
   session with the `mcp-server/` tools gives an exact answer via a real
   screenshot — treat this doc as the best available estimate for a plain
