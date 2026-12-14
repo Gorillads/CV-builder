@@ -36,9 +36,28 @@ Then follow this loop:
 - Select/reorder categories and items relevant to the posting, and rewrite
   the profile blurb and bullet text to echo the posting's language,
   truthfully.
+- Within every category, order items reverse-chronologically — most
+  recent or still-ongoing first — using each item's `meta` field (the
+  year/date range shown next to its heading), never the order they
+  happen to sit in in the library. For a range like "2022-2025", sort by
+  its end year; an ongoing role (open-ended, or ending later/this year
+  than everything else) sorts first. Don't assume the library's stored
+  order is already chronological — check it for every category you
+  include, not just the ones you reordered by relevance.
 - Write the change back.
 - Take a screenshot and actually look at it — check for overflow, empty
-  sections, bad visual balance — and adjust before calling it done.
+  sections, and column balance specifically: on a sidebar/two-column
+  struct, compare how far down the page each column's content actually
+  reaches. A sidebar that ends noticeably higher than the main column
+  (its background still reaches the bottom — the tint is flex-stretched
+  independent of content — but the *text* visibly stops short) reads as
+  unfinished, even though nothing is overflowing. Fix it by moving a
+  short, list-like category that's currently headed for the appendix
+  into the sidebar instead (not a `two-col` category — those assume the
+  full page width), or by including more of an already-present sidebar
+  category's items if some were trimmed for brevity rather than space
+  (e.g. more chips under Nøglekompetencer/Interesser) — not by leaving it
+  short. Re-screenshot after adjusting and compare again.
 - Once it looks right, use `export_pdf` to hand back a real PDF alongside
   the tailored JSON, rather than leaving the user to print it themselves.
 - Tell the user it's ready for them to review themselves in the app; never
