@@ -33,9 +33,24 @@ Then follow this loop:
 
 - Read the user's existing content first (never invent experience — only
   select, reorder, and reword what's already in their library).
-- Select/reorder categories and items relevant to the posting, and rewrite
-  the profile blurb and bullet text to echo the posting's language,
-  truthfully.
+- Editing scope is narrow — treat this as a hard boundary, not a
+  guideline. You may only ever:
+  - **Select and reorder** — turn categories/items/activities on or off,
+    and reorder them (including the chronological sort below).
+  - **Lightly reword** exactly two things: the profile blurb, and an
+    item's own activity/bullet text — to foreground relevance to the
+    posting, truthfully, without changing what it actually claims.
+  Everything else is off-limits, with no exception for "it would help
+  the application": **never add a new item to any category** (a
+  competency, certification, course/subject, language, education entry,
+  tool, interest — anything), and **never rewrite the text of** a
+  category whose content is factual/fixed rather than descriptive —
+  Nøglekompetencer, Certificeringer, Kurser/Fag (Udvalgte fag/Alle fag),
+  Sprog, Uddannelse, Værktøjer og software, and anything else of that
+  same kind. For those, selecting which existing entries to show (and in
+  which order) is the only lever you have. If the posting calls for a
+  skill that genuinely isn't anywhere in the user's library, say so and
+  ask — don't add it yourself, however small it seems.
 - Within every category, order items reverse-chronologically — most
   recent or still-ongoing first — using each item's `meta` field (the
   year/date range shown next to its heading), never the order they
