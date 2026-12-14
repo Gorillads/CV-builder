@@ -211,6 +211,35 @@ an existing page: whole categories move, so being even slightly over
 budget can push a whole next category (and everything after it) onto a
 new page.
 
+## Column balance (sidebar/two-column structs)
+
+Fitting is not the only goal — a sidebar/second column that ends well
+short of the main column's height looks unfinished, even though nothing
+overflows. The column's own background is flex-stretched to the full
+page height independent of content (so there's no visible "hole"), but
+the *text* stopping early is still visually obvious.
+
+After running the page-1 prefix-fit for both columns (see Pagination),
+compare their two running totals against each other, not just against
+`page1Budget`. If one column's total is notably less than the other's
+(as a rule of thumb, more than ~20% of the page's usable height, i.e.
+~200px apart) — fix it by **moving a candidate category into the
+shorter column**, preferring, in order:
+
+1. A short, list-like category currently queued for the appendix
+   (`standard`/`line`/`chips` variant, not `two-col` — that variant
+   assumes the full page width and won't read well narrowed into a
+   sidebar column).
+2. More items within a category already in that column, if some were
+   left out only for brevity rather than because they didn't fit (e.g.
+   a trimmed chips list) — add them back rather than leaving the column
+   short artificially.
+
+Re-run the prefix-fit for the now-changed column (its categoryCost list
+changed, so it may now claim a category that was previously budgeted for
+the appendix, which in turn changes the appendix's own packing) before
+treating the layout as final.
+
 ## Worked examples (validated against the real app)
 
 - **Content height formula:** a one-page selection (name/title/contact +
