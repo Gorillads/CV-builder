@@ -36,6 +36,14 @@ Then follow this loop:
 - Select/reorder categories and items relevant to the posting, and rewrite
   the profile blurb and bullet text to echo the posting's language,
   truthfully.
+- Within every category, order items reverse-chronologically — most
+  recent or still-ongoing first — using each item's `meta` field (the
+  year/date range shown next to its heading), never the order they
+  happen to sit in in the library. For a range like "2022-2025", sort by
+  its end year; an ongoing role (open-ended, or ending later/this year
+  than everything else) sorts first. Don't assume the library's stored
+  order is already chronological — check it for every category you
+  include, not just the ones you reordered by relevance.
 - Write the change back.
 - Take a screenshot and actually look at it — check for overflow, empty
   sections, and column balance specifically: on a sidebar/two-column
