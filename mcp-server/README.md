@@ -52,11 +52,16 @@ config.
 
 - **`load_preset`** — clears the tab and loads one of the three built-in
   presets (Klassisk/Moderne/Kunstnerisk) as a starting point.
-- **`get_cv_json`** — reads the full current document as JSON (same shape
-  as the app's own "Export JSON").
-- **`set_cv_json`** — writes content/selection/design changes (same shape
-  as "Import JSON", but edits the open tab in place instead of opening a
-  new one).
+- **`new_tab`** — opens a new, blank tab and makes it active. Every other
+  tool below acts on whichever tab is currently active, so call this
+  before drafting a separate document (e.g. a cover letter) rather than
+  overwriting the open CV — the app supports several tabs side by side
+  for exactly this.
+- **`get_cv_json`** — reads the full current (active tab's) document as
+  JSON (same shape as the app's own "Export JSON").
+- **`set_cv_json`** — writes content/selection/design changes to the
+  active tab (same shape as "Import JSON", but edits the open tab in
+  place instead of opening a new one).
 - **`screenshot_preview`** — a PNG of the actual rendered CV right now, so
   the agent can check real layout (overflow, empty sections, balance)
   instead of assuming the JSON edit looked the way it intended.
@@ -71,6 +76,10 @@ A typical agent loop: `load_preset` → `get_cv_json` (read your real
 content) → tailor the selection/wording against the job posting →
 `set_cv_json` → `screenshot_preview` → look at it, adjust, repeat →
 `export_pdf` once it's right → `close_session`.
+
+To also draft a cover letter in the same app (a separate tab via
+`new_tab`, not the CV tab), see the repo's `CLAUDE.md` for the exact
+structure and the convention it follows.
 
 ## How it talks to the app
 

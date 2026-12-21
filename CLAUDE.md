@@ -18,7 +18,7 @@ itself ready:
 2. Check whether the app's dev server is already running (e.g. `curl -s
    localhost:5188/CV-builder/`). If not, start it in the background from
    the repo root: `npm run dev -- --port 5188`.
-3. If the `cv-builder` MCP tools (`load_preset`, `get_cv_json`,
+3. If the `cv-builder` MCP tools (`load_preset`, `new_tab`, `get_cv_json`,
    `set_cv_json`, `screenshot_preview`, `export_pdf`, `close_session`) still aren't
    showing up as available tools after the above — e.g. because they were
    installed too late for this session's MCP connections to pick up —
@@ -77,6 +77,47 @@ Then follow this loop:
   the tailored JSON, rather than leaving the user to print it themselves.
 - Tell the user it's ready for them to review themselves in the app; never
   claim to have submitted or sent anything on their behalf.
+
+## Writing a cover letter in the same app
+
+If the user also wants a cover letter ("ansøgning") for the job, it's a
+genuinely different artifact from the CV — drafted prose, not assembled
+from fixed library content — so the narrow "select/reorder/light-reword
+only" boundary above is specifically about the CV tab and doesn't apply
+here. Produce it in two steps, and don't skip the first:
+
+1. **Draft the letter as plain text in the chat first**, and let the user
+   read it and ask for changes before anything touches the app. Base it
+   truthfully on the user's real background (from their CV content and
+   whatever else they've told you) and the job posting; write it in the
+   same language as the posting; focus on what the applicant can
+   contribute to this employer specifically, not a repeat of the CV.
+2. **Once the user is happy with the text, insert it into the app as its
+   own tab** — never overwrite the open CV tab. This matches a
+   convention the app already supports and names in its own source
+   (`TabBar.tsx`: "one kept as reference while another is drafted as a
+   cover letter"):
+   - Call `new_tab` first (every other tool always acts on whichever tab
+     is currently active).
+   - Read the CV tab's own `get_cv_json` beforehand (before switching) so
+     you can reuse its `header.fields` (contact info) and `design` block
+     (font/color scheme) for visual consistency between the two
+     documents — override only `design.struct` to `"single"` (a letter
+     needs no sidebar).
+   - Set `header.name` to `"Motiveret Ansøgning"` — this is both the
+     page's own H1 and the tab's label in the tab bar, so it's how the
+     two tabs stay visually distinguishable from each other.
+   - Set `appliedTitle` to `"{full name} - {a short, job-specific
+     subtitle}"`.
+   - One custom category: `title` = `"{job title}, {company}"`, `blurb`
+     = the date.
+   - One item under that category: `head`/`meta`/`comment` all empty,
+     `desc` = the full letter body (`\n\n` between paragraphs,
+     truthfully the text the user already approved — don't improvise a
+     new version while assembling the JSON), `activities: []`.
+   - `screenshot_preview` to confirm it actually reads as one clean page
+     (not spilling onto a second page, not oddly short), then
+     `export_pdf` if the user wants a PDF of it too.
 
 ## Tailoring from a plain chat with no tool access
 
