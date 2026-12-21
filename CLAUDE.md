@@ -102,11 +102,26 @@ here. Produce it in two steps, and don't skip the first:
    - Read the CV tab's own `get_cv_json` beforehand (before switching) so
      you can reuse its `header.fields` (contact info) and `design` block
      (font/color scheme) for visual consistency between the two
-     documents — override only `design.struct` to `"single"` (a letter
-     needs no sidebar).
-   - Set `header.name` to `"Motiveret Ansøgning"` — this is both the
-     page's own H1 and the tab's label in the tab bar, so it's how the
-     two tabs stay visually distinguishable from each other.
+     documents — but don't carry every field over as-is:
+     - `design.struct` → `"single"` (a letter needs no sidebar).
+     - `design.headKind` → `"center"` (a letter's heading reads better
+       centered than left-aligned, which is normally the CV's own
+       default).
+     - Raise `design.density` a step or two above the CV's own value,
+       **and reset every individual size field that the CV had pinned to
+       an explicit step** (`headSize`, `textSize`, `elementTextSize`,
+       `bodyTextSize`, `contactSize`, etc. — anything not already
+       `"auto"`) back to `"auto"`, so they actually follow the raised
+       density instead of silently keeping the CV's own fine-tuned, much
+       smaller sizes. A letter has far less content than a full CV on
+       one page, so it should read larger and fill the page, not inherit
+       settings tuned for a dense multi-section document.
+   - Set `header.name` to the application's own type in the letter's
+     language — `"Ansøgning"` for a normal application, `"Uopfordret
+     ansøgning"` for an unsolicited one, etc. — not a fixed string. This
+     is both the page's own H1 and the tab's label in the tab bar, so
+     it's how the two tabs stay visually distinguishable from each
+     other.
    - Set `appliedTitle` to `"{full name} - {a short, job-specific
      subtitle}"`.
    - One custom category: `title` = `"{job title}, {company}"`, `blurb`
