@@ -240,6 +240,31 @@ changed, so it may now claim a category that was previously budgeted for
 the appendix, which in turn changes the appendix's own packing) before
 treating the layout as final.
 
+## Category order: fill page 1, don't crowd one appendix page
+
+The prefix-fit in Pagination stops at the *first* category that
+overflows, in whatever order you handed it the categories — it never
+looks ahead for a better overall arrangement. That means the order you
+choose is doing real work, not just expressing relevance:
+
+- **Check how much of `page1Budget` your chosen order actually uses.**
+  If there's a lot left over (more than ~15% of the budget unused) and a
+  category placed later in your order would have fit in that remaining
+  room, reorder to bring it forward instead of leaving page 1 looking
+  sparse. A compact category (e.g. a `two-col` "Udvalgte fag", cheap per
+  the Display variants table) is often a better fit to pull onto page 1
+  than a taller one that merely happened to come first.
+- **Don't let two substantial, similar categories both land on the same
+  appendix page** (e.g. two different "subjects/courses" groupings) —
+  recompute `appendixBudget`'s packing after any reorder above, and if
+  they still end up together and it looks crowded, swap which category
+  absorbs page 1's spare room so the appendix page they'd have shared
+  only holds one of them.
+
+Re-run both the page-1 and appendix prefix-fits after any such reorder —
+moving one category changes what everything after it is budgeted
+against.
+
 ## Worked examples (validated against the real app)
 
 - **Content height formula:** a one-page selection (name/title/contact +
