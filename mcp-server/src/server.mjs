@@ -99,6 +99,29 @@ server.registerTool(
 );
 
 server.registerTool(
+  "new_tab",
+  {
+    title: "Open a new, blank tab",
+    description:
+      "Opens a new blank tab and makes it active — every other tool (get_cv_json, " +
+      "set_cv_json, screenshot_preview, export_pdf) always operates on whichever tab is " +
+      "currently active, so call this before drafting a document that isn't the CV itself " +
+      "(e.g. a cover letter) in order to keep it separate rather than overwriting the open " +
+      "CV. The app supports exactly this — several documents open side by side, one tab " +
+      "each (see TabBar.tsx).",
+    inputSchema: {},
+  },
+  async () => {
+    const p = await getPage();
+    const tabCountBefore = await p.locator(".tab-item").count();
+    await p.getByTitle(/Åbn ny fane|Open new tab/).click();
+    await p.locator(".tab-item").nth(tabCountBefore).waitFor({ state: "visible" });
+    await p.waitForTimeout(150);
+    return { content: [{ type: "text", text: "Opened a new tab and made it active." }] };
+  },
+);
+
+server.registerTool(
   "get_cv_json",
   {
     title: "Read the current CV as JSON",
