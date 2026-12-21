@@ -59,6 +59,25 @@ Then follow this loop:
   than everything else) sorts first. Don't assume the library's stored
   order is already chronological — check it for every category you
   include, not just the ones you reordered by relevance.
+- Category order decides what lands on page 1 versus the appendix (see
+  CV_LAYOUT_SIZING.md's Pagination section — it's a prefix-fit, not a
+  search for the best overall arrangement), so choose it deliberately
+  for how the *pages* turn out, not just by relevance ranking or
+  incidental document order:
+  - **Fill page 1 before giving up on it.** If a chosen order leaves
+    page 1 noticeably short of its budget (a visibly empty lower
+    portion, not just a small margin) while a category placed later
+    would have fit in that remaining room, reorder to pull it forward
+    instead of leaving the gap — a shorter, denser category (e.g. a
+    `two-col` "Udvalgte fag") is often a better fit to bring onto page 1
+    than a taller one that happened to come first.
+  - **Don't let two substantial, similar categories (e.g. two different
+    "subjects/courses" categories) both land on the same appendix
+    page** just because that's the order they overflowed in — that page
+    reads as overcrowded even when it's technically within budget. If
+    pulling one of them onto page 1 (per the point above) isn't enough
+    to avoid it, reorder so a lighter category absorbs page 1's spare
+    room instead, pushing the heavier one to the appendix alone.
 - Write the change back.
 - Take a screenshot and actually look at it — check for overflow, empty
   sections, and column balance specifically: on a sidebar/two-column
@@ -72,7 +91,10 @@ Then follow this loop:
   full page width), or by including more of an already-present sidebar
   category's items if some were trimmed for brevity rather than space
   (e.g. more chips under Nøglekompetencer/Interesser) — not by leaving it
-  short. Re-screenshot after adjusting and compare again.
+  short. Also check page 1's bottom and the appendix pages against the
+  two category-order points above — a screenshot showing a half-empty
+  page 1 or a crowded appendix page means go back and reorder, not just
+  note it and move on. Re-screenshot after adjusting and compare again.
 - Once it looks right, use `export_pdf` to hand back a real PDF alongside
   the tailored JSON, rather than leaving the user to print it themselves.
 - Tell the user it's ready for them to review themselves in the app; never
